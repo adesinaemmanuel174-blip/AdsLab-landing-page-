@@ -1,0 +1,938 @@
+import { useState, useEffect, useRef } from "react";
+
+const COURSE_PRICE = "₦5,000";
+const WHATSAPP_LINK = "https://wa.me/2347011946991";
+
+const DASHBOARD_IMAGE = "/images/meta-dashboard.jpg";
+const TUTOR_IMAGE = "/images/tutor.jpg";
+const TESTIMONIAL_1_IMAGE = "/images/testimonial-1.jpg";
+const TESTIMONIAL_2_IMAGE = "/images/testimonial-2.jpg";
+const TESTIMONIAL_3_IMAGE = "/images/testimonial-3.jpg";
+
+/* ---------------------------------- */
+/* Shared primitives                  */
+/* ---------------------------------- */
+
+function Pill({ children }) {
+  return (
+    <span style={{
+      background: "rgba(255,77,0,0.15)", color: "#FF6B35", border: "1px solid rgba(255,77,0,0.3)",
+      borderRadius: "100px", padding: "4px 14px", fontSize: "0.75rem",
+      fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, letterSpacing: "0.05em",
+      textTransform: "uppercase"
+    }}>{children}</span>
+  );
+}
+
+function FadeIn({ children, delay = 0 }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: visible ? "translateY(0)" : "translateY(18px)",
+        transition: `opacity 0.7s ease ${delay}s, transform 0.7s ease ${delay}s`
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function SmartImage({
+  src,
+  alt,
+  label = "Upload Image",
+  helper = "Place the image file inside the public/images folder.",
+  aspectRatio = "16 / 10",
+  rounded = "16px",
+  shape = "rect"
+}) {
+  return (
+    <div style={{ position: "relative", width: "100%" }}>
+      <img
+        src={src}
+        alt={alt}
+        style={{
+          width: "100%",
+          height: shape === "circle" ? "100%" : "auto",
+          aspectRatio: shape === "rect" ? aspectRatio : undefined,
+          objectFit: "cover",
+          display: "block",
+          borderRadius: shape === "circle" ? "50%" : rounded,
+          opacity: 1,
+          transition: "opacity 0.5s ease"
+        }}
+        onLoad={(e) => {
+          const placeholder = e.target.nextSibling;
+          if (placeholder) placeholder.style.display = "none";
+        }}
+        onError={(e) => {
+          e.target.style.display = "none";
+          if (e.target.nextSibling) e.target.nextSibling.style.display = "flex";
+        }}
+      />
+      <div
+        style={{
+          display: "none",
+          width: "100%",
+          height: shape === "circle" ? "100%" : undefined,
+          aspectRatio: shape === "rect" ? aspectRatio : undefined,
+          position: shape === "circle" ? "absolute" : "static",
+          top: 0, left: 0,
+          background: "linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,77,0,0.04))",
+          border: "1.5px dashed rgba(255,77,0,0.4)",
+          borderRadius: shape === "circle" ? "50%" : rounded,
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          padding: shape === "circle" ? "8px" : "24px",
+          gap: "8px",
+          animation: "fadeIn 0.5s ease",
+          overflow: "hidden"
+        }}
+      >
+        <svg width={shape === "circle" ? "20" : "30"} height={shape === "circle" ? "20" : "30"} viewBox="0 0 24 24" fill="none">
+          <path d="M12 16V4M12 4L7 9M12 4L17 9" stroke="#FF6B35" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="M4 16V18C4 19.1046 4.89543 20 6 20H18C19.1046 20 20 19.1046 20 18V16" stroke="#FF6B35" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        {shape !== "circle" && (
+          <>
+            <p style={{
+              color: "#ddd", fontFamily: "'Space Grotesk', sans-serif",
+              fontWeight: 600, fontSize: "0.85rem", lineHeight: 1.4
+            }}>{label}</p>
+            <p style={{ color: "#666", fontSize: "0.7rem", lineHeight: 1.5, maxWidth: "240px" }}>{helper}</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+  return (
+    <button className="cta-btn" onClick={onClick} style={style}>
+      {children}
+    </button>
+  );
+}
+
+function CheckItem({ children }) {
+  return (
+    <div style={{ display: "flex", gap: "12px", alignItems: "flex-start", marginBottom: "16px" }}>
+      <div style={{
+        width: "22px", height: "22px", background: "#FF4D00", borderRadius: "50%",
+        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginTop: "1px"
+      }}>
+        <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
+          <path d="M1 4L4 7.5L10 1" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </div>
+      <p style={{ color: "#C8C8C8", fontSize: "1rem", lineHeight: 1.6, margin: 0, fontFamily: "'Inter', sans-serif" }}>{children}</p>
+    </div>
+  );
+}
+
+function TrustBadge({ children }) {
+  return (
+    <span style={{
+      display: "inline-flex", alignItems: "center", gap: "6px",
+      background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)",
+      borderRadius: "100px", padding: "8px 16px", fontSize: "0.8rem",
+      color: "#ccc", fontFamily: "'Inter', sans-serif", fontWeight: 500
+    }}>
+      <span style={{ color: "#FF6B35" }}>✓</span>{children}
+    </span>
+  );
+}
+
+function StatCard({ value, label }) {
+  return (
+    <div className="lift-card" style={{
+      background: "rgba(255,77,0,0.08)",
+      border: "1px solid rgba(255,77,0,0.25)",
+      borderRadius: "14px",
+      padding: "22px 16px",
+      textAlign: "center",
+      flex: "1 1 200px",
+      minWidth: "150px"
+    }}>
+      <div style={{
+        fontFamily: "'Space Grotesk', sans-serif",
+        fontWeight: 700,
+        fontSize: "1.4rem",
+        color: "#FF6B35",
+        marginBottom: "6px",
+        lineHeight: 1.2
+      }}>{value}</div>
+      <div style={{ color: "#999", fontSize: "0.78rem", letterSpacing: "0.02em", fontFamily: "'Inter', sans-serif" }}>{label}</div>
+    </div>
+  );
+}
+
+function CourseCard({ icon, title, desc, lessons }) {
+  return (
+    <div className="lift-card" style={{
+      background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: "16px", padding: "24px"
+    }}>
+      <div style={{ fontSize: "2rem", marginBottom: "12px" }}>{icon}</div>
+      <div style={{ color: "#fff", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: "1rem", marginBottom: "8px" }}>{title}</div>
+      <div style={{ color: "#888", fontSize: "0.875rem", lineHeight: 1.6, fontFamily: "'Inter', sans-serif", marginBottom: "14px" }}>{desc}</div>
+      <span style={{
+        color: "#FF6B35", fontSize: "0.75rem", fontFamily: "'Space Grotesk', sans-serif",
+        fontWeight: 600, background: "rgba(255,77,0,0.12)", padding: "4px 12px", borderRadius: "100px"
+      }}>{lessons}</span>
+    </div>
+  );
+}
+
+function ComparisonRow({ youtube, adslab, last }) {
+  return (
+    <div style={{
+      display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px",
+      padding: "14px 0", borderBottom: last ? "none" : "1px solid rgba(255,255,255,0.06)"
+    }}>
+      <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+        <span style={{ color: "#666", flexShrink: 0 }}>✕</span>
+        <span style={{ color: "#888", fontSize: "0.9rem", lineHeight: 1.5 }}>{youtube}</span>
+      </div>
+      <div style={{ display: "flex", gap: "10px", alignItems: "flex-start" }}>
+        <span style={{ color: "#FF6B35", flexShrink: 0 }}>✓</span>
+        <span style={{ color: "#e8e8e8", fontSize: "0.9rem", lineHeight: 1.5, fontWeight: 500 }}>{adslab}</span>
+      </div>
+    </div>
+  );
+}
+
+function TimelineStep({ number, label, last }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{
+          width: "40px", height: "40px", borderRadius: "50%", background: "#FF4D00",
+          color: "#fff", display: "flex", alignItems: "center", justifyContent: "center",
+          fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "1rem", flexShrink: 0
+        }}>{number}</div>
+        {!last && <div style={{ width: "2px", flex: 1, background: "linear-gradient(180deg, #FF4D00, rgba(255,77,0,0.1))", minHeight: "32px" }} />}
+      </div>
+      <div style={{ paddingBottom: last ? 0 : "24px" }}>
+        <p style={{ color: "#fff", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: "1.05rem" }}>{label}</p>
+      </div>
+    </div>
+  );
+}
+
+function TestimonialCard({ name, role, image }) {
+  return (
+    <div className="lift-card" style={{
+      background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: "16px", padding: "22px"
+    }}>
+      <div style={{
+        width: "100%", borderRadius: "10px", overflow: "hidden", marginBottom: "16px"
+      }}>
+        <SmartImage
+          src={image}
+          alt={`${name} — student result screenshot`}
+          label="Upload Student Result Screenshot"
+          helper="Place the screenshot inside the public/images folder."
+          aspectRatio="4 / 3"
+          rounded="10px"
+        />
+      </div>
+      <p style={{ color: "#888", fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "8px", fontFamily: "'Space Grotesk', sans-serif" }}>
+        Placeholder Testimonial
+      </p>
+      <p style={{ color: "#C8C8C8", fontSize: "0.9rem", lineHeight: 1.6, marginBottom: "14px", fontStyle: "italic" }}>
+        "[Real student feedback will go here once collected.]"
+      </p>
+      <p style={{ color: "#fff", fontWeight: 600, fontSize: "0.85rem", fontFamily: "'Space Grotesk', sans-serif" }}>{name}</p>
+      <p style={{ color: "#666", fontSize: "0.78rem" }}>{role}</p>
+    </div>
+  );
+}
+
+function AccordionItem({ q, a, isOpen, onClick }) {
+  return (
+    <div style={{
+      border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: "14px",
+      overflow: "hidden",
+      marginBottom: "12px",
+      background: "rgba(255,255,255,0.03)"
+    }}>
+      <button
+        onClick={onClick}
+        style={{
+          width: "100%", textAlign: "left", background: "transparent", border: "none",
+          padding: "18px 20px", display: "flex", justifyContent: "space-between", alignItems: "center",
+          cursor: "pointer", color: "#fff", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: "0.95rem"
+        }}
+      >
+        {q}
+        <span style={{
+          color: "#FF6B35", fontSize: "1.2rem", transform: isOpen ? "rotate(45deg)" : "rotate(0deg)",
+          transition: "transform 0.2s"
+        }}>+</span>
+      </button>
+      <div style={{
+        maxHeight: isOpen ? "300px" : "0px",
+        transition: "max-height 0.3s ease",
+        overflow: "hidden"
+      }}>
+        <p style={{ color: "#999", fontSize: "0.9rem", lineHeight: 1.7, padding: "0 20px 18px", fontFamily: "'Inter', sans-serif" }}>{a}</p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------- */
+/* Countdown                          */
+/* ---------------------------------- */
+
+function CountdownTimer() {
+  const [time, setTime] = useState({ h: 23, m: 47, s: 11 });
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTime(prev => {
+        let { h, m, s } = prev;
+        s--;
+        if (s < 0) { s = 59; m--; }
+        if (m < 0) { m = 59; h--; }
+        if (h < 0) { h = 23; m = 59; s = 59; }
+        return { h, m, s };
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+  const pad = n => String(n).padStart(2, "0");
+  return (
+    <div style={{ display: "flex", gap: "12px", justifyContent: "center", alignItems: "center" }}>
+      {[["H", time.h], ["M", time.m], ["S", time.s]].map(([label, val]) => (
+        <div key={label} style={{ textAlign: "center" }}>
+          <div style={{
+            background: "#FF4D00", color: "#fff", fontFamily: "'Space Grotesk', sans-serif",
+            fontSize: "2rem", fontWeight: 700, padding: "10px 18px", borderRadius: "8px",
+            minWidth: "60px", lineHeight: 1
+          }}>{pad(val)}</div>
+          <div style={{ color: "#aaa", fontSize: "0.65rem", marginTop: "4px", letterSpacing: "0.1em" }}>{label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ---------------------------------- */
+/* Sticky mobile CTA                  */
+/* ---------------------------------- */
+
+function StickyMobileCTA({ onClick }) {
+  return (
+    <div className="sticky-cta" onClick={onClick}>
+      🔥 Join AdsLab Today — {COURSE_PRICE}
+    </div>
+  );
+}
+
+/* ---------------------------------- */
+/* Main page                          */
+/* ---------------------------------- */
+
+export default function AdsLabLanding() {
+  const [clicked, setClicked] = useState(false);
+  const [openFAQ, setOpenFAQ] = useState(0);
+
+  const handleCTA = () => {
+    setClicked(true);
+    setTimeout(() => setClicked(false), 2000);
+    window.open(WHATSAPP_LINK, "_blank");
+  };
+
+  const faqs = [
+    { q: "Can I learn with my phone?", a: "Yes. The course is built so you can learn and apply everything from a smartphone — no laptop required, though one can help." },
+    { q: "Do I need experience?", a: "No prior experience is needed. AdsLab starts from the basics and builds up step by step." },
+    { q: "How do I access the course?", a: "After payment, you'll receive instant access details and an invite to the private WhatsApp community." },
+    { q: "Is lifetime access included?", a: "Yes. You pay once and keep access, including future updates as Meta changes its platform." },
+    { q: "Can students really make money with Meta Ads?", a: "Meta Ads is a real, in-demand skill that businesses pay for. Your results depend on your effort, practice, and how consistently you apply what you learn — AdsLab teaches the process, not a guaranteed income." },
+    { q: "How long is the course?", a: "The course is broken into short, practical modules you can move through at your own pace, alongside school." },
+    { q: "Will I get support?", a: "Yes. You'll have access to the private WhatsApp community for questions, accountability, and support." },
+  ];
+
+  return (
+    <div style={{
+      background: "#0A0A0A", minHeight: "100vh", color: "#fff",
+      fontFamily: "'Inter', sans-serif", paddingBottom: "70px"
+    }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        .cta-btn {
+          background: #FF4D00;
+          color: #fff;
+          border: none;
+          cursor: pointer;
+          font-family: 'Space Grotesk', sans-serif;
+          font-weight: 700;
+          font-size: 1.1rem;
+          padding: 18px 40px;
+          border-radius: 12px;
+          letter-spacing: 0.01em;
+          transition: all 0.2s;
+          width: 100%;
+          max-width: 420px;
+          display: block;
+          text-align: center;
+        }
+        .cta-btn:hover { background: #e04400; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,77,0,0.35); }
+        .cta-btn:active { transform: translateY(0); }
+
+        .glow-line {
+          height: 1px;
+          background: linear-gradient(90deg, transparent, #FF4D00, transparent);
+          margin: 0 auto;
+          max-width: 600px;
+        }
+
+        .noise-bg { position: relative; }
+        .noise-bg::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+          pointer-events: none;
+          border-radius: inherit;
+        }
+
+        .lift-card { transition: transform 0.25s ease, border-color 0.25s ease; }
+        .lift-card:hover { transform: translateY(-4px); border-color: rgba(255,77,0,0.4); }
+
+        .sticky-cta {
+          display: none;
+        }
+
+        @keyframes glowPulse {
+          0%, 100% { box-shadow: 0 0 0px rgba(255,77,0,0.0); }
+          50% { box-shadow: 0 -4px 24px rgba(255,77,0,0.45); }
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+          .sticky-cta {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #FF4D00;
+            color: #fff;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            padding: 16px;
+            z-index: 999;
+            cursor: pointer;
+            animation: glowPulse 2.5s ease-in-out infinite;
+          }
+        }
+
+        .trust-grid {
+          display: grid;
+          grid-template-columns: 1.1fr 0.9fr;
+          gap: 36px;
+          align-items: start;
+        }
+        @media (max-width: 768px) {
+          .trust-grid { grid-template-columns: 1fr; }
+          .trust-grid .trust-image { order: -1; }
+        }
+
+        .compare-grid {
+          display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          * { animation: none !important; transition: none !important; }
+        }
+      `}</style>
+
+      <StickyMobileCTA onClick={handleCTA} />
+
+      {/* NAV */}
+      <div style={{ padding: "18px 24px", borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", justifyContent: "space-between", alignItems: "center", maxWidth: "900px", margin: "0 auto" }}>
+        <div style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "1.2rem", color: "#FF4D00", letterSpacing: "-0.02em" }}>
+          Emmy Creative AdsLab<span style={{ color: "#fff" }}>.</span>
+        </div>
+        <CTAButton onClick={handleCTA} style={{ width: "auto", padding: "10px 24px", fontSize: "0.875rem" }}>
+          Join Now — {COURSE_PRICE}
+        </CTAButton>
+      </div>
+
+      <div style={{ maxWidth: "820px", margin: "0 auto", padding: "0 20px" }}>
+
+        {/* 1. HERO */}
+        <section style={{ padding: "70px 0 50px", textAlign: "center" }}>
+          <Pill>🔥 Limited Community Spots</Pill>
+          <h1 style={{
+            fontFamily: "'Space Grotesk', sans-serif",
+            fontSize: "clamp(2rem, 5.5vw, 3.4rem)",
+            fontWeight: 700,
+            lineHeight: 1.15,
+            letterSpacing: "-0.03em",
+            marginTop: "24px",
+            marginBottom: "24px"
+          }}>
+            What If Your <span style={{ color: "#FF4D00" }}>₦5,000 Weekly Allowance</span> Wasn't Your Only Source of Income?
+          </h1>
+
+          <p style={{ fontSize: "1.1rem", color: "#999", lineHeight: 1.8, maxWidth: "580px", margin: "0 auto 36px" }}>
+            Most Nigerian students wait until after graduation to learn a valuable skill.<br />
+            Some don't.<br />
+            This practical Meta Ads course shows you how to learn one of the highest-paying digital skills while you're still in school.
+          </p>
+
+          <CTAButton onClick={handleCTA} style={{ margin: "0 auto 20px" }}>
+            {clicked ? "✓ Opening WhatsApp..." : `Yes, I Want In — ${COURSE_PRICE}`}
+          </CTAButton>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", justifyContent: "center", marginBottom: "20px" }}>
+            <TrustBadge>₦72,680+ Invested Learning Meta Ads</TrustBadge>
+            <TrustBadge>Beginner Friendly</TrustBadge>
+            <TrustBadge>Lifetime Access</TrustBadge>
+            <TrustBadge>WhatsApp Community Included</TrustBadge>
+            <TrustBadge>Built for Nigerian Students</TrustBadge>
+          </div>
+
+          <p style={{ color: "#666", fontSize: "0.85rem", fontStyle: "italic" }}>
+            "Join the growing number of students learning Meta Ads and building valuable digital skills."
+          </p>
+        </section>
+
+        <div className="glow-line" />
+
+        {/* 3. TRUST SECTION */}
+        <FadeIn>
+        <section style={{ padding: "70px 0" }}>
+          <Pill>Why Trust This</Pill>
+          <h2 style={{
+            fontFamily: "'Space Grotesk', sans-serif",
+            fontSize: "clamp(1.8rem, 4vw, 2.6rem)",
+            fontWeight: 700,
+            letterSpacing: "-0.02em",
+            margin: "20px 0 8px",
+            lineHeight: 1.2
+          }}>
+            Why You Can Trust <span style={{ color: "#FF4D00" }}>AdsLab</span>
+          </h2>
+          <p style={{ color: "#999", fontSize: "1.05rem", marginBottom: "32px", lineHeight: 1.6 }}>
+            From a ₦5,000 Weekly Allowance to Running Real Meta Ads Campaigns
+          </p>
+
+          <div className="trust-grid">
+            <div>
+              <p style={{ color: "#C8C8C8", fontSize: "1.02rem", lineHeight: 1.9, marginBottom: "18px" }}>
+                I know what it's like to depend on a small weekly allowance. As a university student, I survived on just ₦5,000 a week. Like many students in Nigeria, I wanted to earn extra income online but had no connections, no expensive laptop, and no huge capital.
+              </p>
+              <p style={{ color: "#C8C8C8", fontSize: "1.02rem", lineHeight: 1.9, marginBottom: "18px" }}>
+                So I decided to learn Meta Ads. The beginning wasn't easy. I launched campaigns that failed. I spent money without getting the results I wanted. Every failed campaign felt painful because it was money that could have paid for food, transportation, or other personal expenses.
+              </p>
+              <p style={{ color: "#C8C8C8", fontSize: "1.02rem", lineHeight: 1.9, marginBottom: "18px" }}>
+                But instead of quitting, I kept learning. I studied. I tested. I analysed every mistake. Campaign after campaign, I improved. Over time, I invested more than ₦72,000 running real Facebook and Instagram advertising campaigns — not because I was rich, but because I believed mastering a valuable skill would pay off.
+              </p>
+              <p style={{ color: "#fff", fontSize: "1.05rem", lineHeight: 1.8, fontWeight: 500, marginBottom: "18px" }}>
+                AdsLab is the course I wish someone had given me when I started.
+              </p>
+              <p style={{ color: "#C8C8C8", fontSize: "1.02rem", lineHeight: 1.9 }}>
+                No confusing grammar. No unrealistic promises. No foreign examples that don't apply in Nigeria. Just a practical, beginner-friendly system that shows you how to understand Meta Ads, avoid the mistakes I made, and build a skill businesses are willing to pay for.
+              </p>
+            </div>
+
+            <div className="trust-image">
+              <div style={{
+                borderRadius: "16px",
+                overflow: "hidden",
+                border: "1px solid rgba(255,77,0,0.35)",
+                boxShadow: "0 12px 40px rgba(255,77,0,0.18), 0 4px 20px rgba(0,0,0,0.4)"
+              }}>
+                <SmartImage
+                  src={DASHBOARD_IMAGE}
+                  alt="Meta Ads dashboard showing campaign spend and results"
+                  label="Upload your Meta Ads Dashboard Screenshot"
+                  helper="Place meta-dashboard.jpg inside the public/images folder."
+                  aspectRatio="16 / 10"
+                  rounded="16px"
+                />
+              </div>
+              <p style={{ color: "#777", fontSize: "0.78rem", lineHeight: 1.6, marginTop: "10px" }}>
+                Real Meta Ads dashboard showing over ₦72,000 invested learning Meta Ads and generating hundreds of customer conversations.
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginTop: "36px", marginBottom: "20px" }}>
+            <StatCard value="₦72,680+" label="Invested Learning Meta Ads" />
+            <StatCard value="Hundreds" label="Customer Conversations Generated" />
+            <StatCard value="Student Built" label="Built by a Nigerian Undergraduate" />
+            <StatCard value="Lifetime" label="Course Access" />
+          </div>
+
+          <p style={{
+            color: "#666", fontSize: "0.75rem", lineHeight: 1.6, fontStyle: "italic",
+            borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "16px"
+          }}>
+            Results vary depending on your effort, budget, offer, consistency, and execution. AdsLab teaches the process—it does not guarantee a specific income.
+          </p>
+        </section>
+        </FadeIn>
+
+        <div className="glow-line" />
+
+        {/* PAIN SECTION */}
+        <FadeIn>
+        <section style={{ padding: "70px 0" }}>
+          <p style={{ fontSize: "1.2rem", color: "#C8C8C8", lineHeight: 1.9, marginBottom: "20px" }}>
+            Let me be honest with you.
+          </p>
+          <p style={{ fontSize: "1.05rem", color: "#999", lineHeight: 1.9, marginBottom: "20px" }}>
+            School is hard. Sapa is harder. You're juggling assignments, exam pressure, and the constant guilt of having to ask your parents for money — even when you know they're already stretching.
+          </p>
+          <p style={{ fontSize: "1.05rem", color: "#999", lineHeight: 1.9, marginBottom: "20px" }}>
+            You've heard people talk about "making money online." You've probably even tried one or two things. Nothing stuck. Because nobody showed you something <em style={{ color: "#fff" }}>real</em> — something that actual businesses pay serious money for.
+          </p>
+          <p style={{ fontSize: "1.05rem", color: "#999", lineHeight: 1.9, marginBottom: "20px" }}>
+            Every semester thousands of students graduate with certificates but no income-producing skill. <strong style={{ color: "#fff" }}>Don't become one of them.</strong>
+          </p>
+          <p style={{ fontSize: "1.2rem", color: "#fff", lineHeight: 1.8, fontWeight: 500 }}>
+            This is that thing.
+          </p>
+        </section>
+        </FadeIn>
+
+        <FadeIn>
+        <section style={{
+          background: "rgba(255,77,0,0.05)", border: "1px solid rgba(255,77,0,0.15)",
+          borderRadius: "20px", padding: "40px", marginBottom: "70px"
+        }}>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "1.6rem", fontWeight: 700, marginBottom: "24px", color: "#fff" }}>
+            Does this sound familiar?
+          </h2>
+          {[
+            "You scroll through Twitter and LinkedIn watching people your age talk about 'clients' and 'income' — and you wonder if they're lying or if you're just missing something.",
+            "You've downloaded free courses and never finished them because nothing was direct, practical, or made sense for someone starting from zero.",
+            "Your parents are doing their best. But every time you call home, the guilt hits different when they're already struggling.",
+            "You have a phone, data, and time between classes — but no idea how to convert any of it into income.",
+          ].map((text, i) => (
+            <div key={i} style={{ display: "flex", gap: "14px", marginBottom: i < 3 ? "20px" : 0 }}>
+              <span style={{ color: "#FF4D00", fontSize: "1.1rem", flexShrink: 0 }}>→</span>
+              <p style={{ color: "#AAA", lineHeight: 1.7, fontFamily: "'Inter', sans-serif" }}>{text}</p>
+            </div>
+          ))}
+          <p style={{ color: "#fff", fontWeight: 600, fontSize: "1.05rem", marginTop: "28px", fontFamily: "'Space Grotesk', sans-serif" }}>
+            That's not laziness. That's just not having the right map yet.
+          </p>
+        </section>
+        </FadeIn>
+
+        {/* SOLUTION / INSTRUCTOR */}
+        <FadeIn>
+        <section style={{ padding: "0 0 70px", textAlign: "center" }}>
+          <Pill>The Solution</Pill>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "clamp(1.8rem, 4vw, 2.6rem)", fontWeight: 700, letterSpacing: "-0.02em", margin: "20px 0 20px", lineHeight: 1.2 }}>
+            Introducing <span style={{ color: "#FF4D00" }}>Emmy Creative AdsLab</span>
+          </h2>
+          <p style={{ color: "#999", fontSize: "1.05rem", lineHeight: 1.8, maxWidth: "560px", margin: "0 auto 40px" }}>
+            A complete Meta Ads course built <em style={{ color: "#fff" }}>by an undergraduate, for undergraduates</em>. No theory dumped on you. No jargon for show. Just a clean, step-by-step system that gets you running profitable Facebook and Instagram ads — for yourself and for paying clients.
+          </p>
+
+          <div className="lift-card" style={{
+            background: "linear-gradient(135deg, rgba(255,77,0,0.1), rgba(255,77,0,0.03))",
+            border: "1px solid rgba(255,77,0,0.2)", borderRadius: "20px", padding: "32px", textAlign: "left", maxWidth: "580px", margin: "0 auto",
+            display: "flex", gap: "20px", alignItems: "flex-start", flexWrap: "wrap"
+          }}>
+            <div style={{ width: "84px", height: "84px", flexShrink: 0, border: "2px solid #FF4D00", borderRadius: "50%", overflow: "hidden" }}>
+              <SmartImage
+                src={TUTOR_IMAGE}
+                alt="Emmy, the AdsLab instructor"
+                label="Upload Tutor Photo"
+                helper="Place tutor.jpg inside the public/images folder."
+                shape="circle"
+              />
+            </div>
+            <div style={{ flex: "1 1 320px" }}>
+              <p style={{ color: "#fff", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: "1rem", marginBottom: "4px" }}>
+                The instructor?
+              </p>
+              <p style={{ color: "#FF6B35", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "1.3rem", marginBottom: "12px" }}>
+                A 300-level student who is already winning.
+              </p>
+              <p style={{ color: "#999", lineHeight: 1.7 }}>
+                Not a guru with a rented Benz. Not a "digital nomad" on YouTube. A real Nigerian undergraduate who figured out Meta Ads in between lectures, tests, and church programs — and turned it into a real skill that people pay for. If he can do it from campus, so can you.
+              </p>
+            </div>
+          </div>
+        </section>
+        </FadeIn>
+
+        <div className="glow-line" />
+
+        {/* BENEFITS */}
+        <FadeIn>
+        <section style={{ padding: "70px 0" }}>
+          <Pill>What You'll Gain</Pill>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "clamp(1.6rem, 4vw, 2.2rem)", fontWeight: 700, margin: "20px 0 40px", letterSpacing: "-0.02em" }}>
+            After Emmy Creative AdsLab, you don't just "know Meta Ads."<br />
+            <span style={{ color: "#FF4D00" }}>You become someone businesses hire.</span>
+          </h2>
+          <CheckItem>You'll understand how to set up and run Facebook & Instagram ad campaigns from scratch — even on your phone.</CheckItem>
+          <CheckItem>You'll know how to target the right people so ads actually convert, not just burn money.</CheckItem>
+          <CheckItem>You'll be able to approach a small business owner, offer to run their ads, and confidently deliver results.</CheckItem>
+          <CheckItem>You'll have a real, monetizable skill that businesses across Nigeria are willing to pay for.</CheckItem>
+          <CheckItem>You'll stop depending entirely on allowance. Your phone becomes a tool, not just a distraction.</CheckItem>
+          <CheckItem>You'll join a community of students doing the same thing — accountability, support, and opportunities inside.</CheckItem>
+        </section>
+        </FadeIn>
+
+        {/* 4. WHY ADSLAB IS DIFFERENT */}
+        <FadeIn>
+        <section style={{ padding: "0 0 70px" }}>
+          <Pill>The Comparison</Pill>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "clamp(1.5rem, 4vw, 2.1rem)", fontWeight: 700, margin: "20px 0 32px", letterSpacing: "-0.02em", lineHeight: 1.3 }}>
+            Why Students Choose AdsLab Instead of Free YouTube Videos
+          </h2>
+
+          <div className="lift-card" style={{
+            background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)",
+            borderRadius: "18px", padding: "28px"
+          }}>
+            <div className="compare-grid" style={{ marginBottom: "14px", paddingBottom: "12px", borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+              <p style={{ color: "#888", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "0.9rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>📺 YouTube</p>
+              <p style={{ color: "#FF6B35", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "0.9rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>🚀 Emmy Creative AdsLab</p>
+            </div>
+            <ComparisonRow youtube="Random lessons" adslab="Step-by-step roadmap" />
+            <ComparisonRow youtube="Foreign examples" adslab="Nigerian examples" />
+            <ComparisonRow youtube="No support" adslab="Private WhatsApp Community" />
+            <ComparisonRow youtube="No roadmap" adslab="Lifetime updates" />
+            <ComparisonRow youtube="No accountability" adslab="Structured learning" last />
+          </div>
+        </section>
+        </FadeIn>
+
+        <div className="glow-line" />
+
+        {/* 6. COURSE CONTENT */}
+        <FadeIn>
+        <section style={{ padding: "70px 0" }}>
+          <Pill>What's Inside</Pill>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "clamp(1.6rem, 4vw, 2.2rem)", fontWeight: 700, margin: "20px 0 40px", letterSpacing: "-0.02em" }}>
+            Everything you need. Nothing you don't.
+          </h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+            <CourseCard icon="📱" title="Meta Ads Fundamentals" desc="The core concepts every beginner needs before touching Ads Manager." lessons="8 Lessons" />
+            <CourseCard icon="🎯" title="Audience Targeting" desc="How to find the exact audience that buys — not just how to click buttons." lessons="6 Lessons" />
+            <CourseCard icon="⚙️" title="Campaign Setup" desc="Step-by-step setup of real Facebook and Instagram ad campaigns." lessons="10 Lessons" />
+            <CourseCard icon="📈" title="Scaling" desc="How to grow a profitable campaign without fear once results come in." lessons="7 Lessons" />
+            <CourseCard icon="🤝" title="Finding Clients" desc="How to pitch businesses and close your first paying Meta Ads client." lessons="5 Lessons" />
+            <CourseCard icon="💬" title="Bonus WhatsApp Community" desc="Daily tips, live sessions, accountability, and direct support." lessons="Unlimited" />
+          </div>
+        </section>
+        </FadeIn>
+
+        {/* 7. WHO THIS COURSE IS FOR / 8. WHO SHOULD NOT BUY */}
+        <FadeIn>
+        <section style={{ padding: "0 0 70px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "20px" }}>
+          <div className="lift-card" style={{
+            background: "rgba(255,77,0,0.06)", border: "1px solid rgba(255,77,0,0.2)",
+            borderRadius: "18px", padding: "30px"
+          }}>
+            <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "1.2rem", marginBottom: "18px", color: "#fff" }}>
+              This Course Is Perfect For
+            </h3>
+            {["University students", "NYSC members", "Fresh graduates", "Freelancers", "Small business owners", "Absolute beginners"].map(t => (
+              <div key={t} style={{ display: "flex", gap: "10px", marginBottom: "10px", alignItems: "center" }}>
+                <span style={{ color: "#FF6B35" }}>✓</span>
+                <span style={{ color: "#C8C8C8", fontSize: "0.92rem" }}>{t}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="lift-card" style={{
+            background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)",
+            borderRadius: "18px", padding: "30px"
+          }}>
+            <h3 style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "1.2rem", marginBottom: "18px", color: "#fff" }}>
+              Don't Buy AdsLab If
+            </h3>
+            {["You're looking for overnight riches.", "You're not willing to practice.", "You expect success without effort."].map(t => (
+              <div key={t} style={{ display: "flex", gap: "10px", marginBottom: "10px", alignItems: "center" }}>
+                <span>❌</span>
+                <span style={{ color: "#999", fontSize: "0.92rem" }}>{t}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        </FadeIn>
+
+        <div className="glow-line" />
+
+        {/* 9. SUCCESS ROADMAP */}
+        <FadeIn>
+        <section style={{ padding: "70px 0" }}>
+          <Pill>The Path</Pill>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "clamp(1.6rem, 4vw, 2.2rem)", fontWeight: 700, margin: "20px 0 36px", letterSpacing: "-0.02em" }}>
+            Your Success Roadmap
+          </h2>
+          <div>
+            <TimelineStep number="1" label="Join AdsLab" />
+            <TimelineStep number="2" label="Learn Meta Ads" />
+            <TimelineStep number="3" label="Practice" />
+            <TimelineStep number="4" label="Run campaigns" />
+            <TimelineStep number="5" label="Get your first client" />
+            <TimelineStep number="6" label="Build long-term income" last />
+          </div>
+        </section>
+        </FadeIn>
+
+        {/* 10. STUDENT RESULTS */}
+        <FadeIn>
+        <section style={{ padding: "0 0 70px" }}>
+          <Pill>Coming Soon</Pill>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "clamp(1.6rem, 4vw, 2.2rem)", fontWeight: 700, margin: "20px 0 8px", letterSpacing: "-0.02em" }}>
+            Student Wins
+          </h2>
+          <p style={{ color: "#888", fontSize: "0.85rem", marginBottom: "32px" }}>
+            Placeholder cards below — to be replaced with real student screenshots and feedback as they come in.
+          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "16px" }}>
+            <TestimonialCard name="Student Name" role="Placeholder Role" image={TESTIMONIAL_1_IMAGE} />
+            <TestimonialCard name="Student Name" role="Placeholder Role" image={TESTIMONIAL_2_IMAGE} />
+            <TestimonialCard name="Student Name" role="Placeholder Role" image={TESTIMONIAL_3_IMAGE} />
+          </div>
+        </section>
+        </FadeIn>
+
+        <div className="glow-line" />
+
+        {/* 11. FAQ */}
+        <FadeIn>
+        <section style={{ padding: "70px 0" }}>
+          <Pill>FAQ</Pill>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "clamp(1.6rem, 4vw, 2.2rem)", fontWeight: 700, margin: "20px 0 32px", letterSpacing: "-0.02em" }}>
+            Common Questions
+          </h2>
+          <div>
+            {faqs.map((f, i) => (
+              <AccordionItem
+                key={i}
+                q={f.q}
+                a={f.a}
+                isOpen={openFAQ === i}
+                onClick={() => setOpenFAQ(openFAQ === i ? -1 : i)}
+              />
+            ))}
+          </div>
+        </section>
+        </FadeIn>
+
+        {/* URGENCY */}
+        <FadeIn>
+        <section style={{ padding: "70px 0", textAlign: "center" }}>
+          <Pill>⏳ Why Now</Pill>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "clamp(1.6rem, 4vw, 2.4rem)", fontWeight: 700, margin: "20px 0 20px", letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+            Every week you wait is a week<br />
+            <span style={{ color: "#FF4D00" }}>someone else is landing the client.</span>
+          </h2>
+          <p style={{ color: "#999", fontSize: "1rem", lineHeight: 1.8, maxWidth: "520px", margin: "0 auto 40px" }}>
+            Meta Ads skills are in demand right now. Small businesses across Nigeria are spending money on ads — and most of them are doing it badly because they can't find someone who actually knows what they're doing. That someone could be you. But not if you keep saying "later."
+          </p>
+
+          <div className="lift-card" style={{ background: "rgba(255,77,0,0.05)", border: "1px solid rgba(255,77,0,0.2)", borderRadius: "16px", padding: "32px", maxWidth: "480px", margin: "0 auto 40px" }}>
+            <p style={{ color: "#888", fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "16px", fontFamily: "'Space Grotesk', sans-serif" }}>This offer expires in</p>
+            <CountdownTimer />
+            <p style={{ color: "#666", fontSize: "0.8rem", marginTop: "16px" }}>After this, price increases. No exceptions.</p>
+          </div>
+
+          <div style={{ marginBottom: "12px" }}>
+            <p style={{ color: "#888", fontSize: "0.9rem", marginBottom: "8px", textDecoration: "line-through" }}>Regular Price: ₦10,000</p>
+            <p style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: "2rem", color: "#FF4D00" }}>₦5,000 — Today Only</p>
+          </div>
+        </section>
+        </FadeIn>
+
+        {/* 12. FINAL CTA */}
+        <FadeIn>
+        <section className="lift-card" style={{
+          background: "linear-gradient(135deg, #0f0f0f, rgba(255,77,0,0.08))",
+          border: "1px solid rgba(255,255,255,0.08)", borderRadius: "24px",
+          padding: "60px 32px", textAlign: "center", marginBottom: "80px"
+        }}>
+          <h2 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: "clamp(1.5rem, 4vw, 2.2rem)", fontWeight: 700, letterSpacing: "-0.02em", marginBottom: "20px", lineHeight: 1.3 }}>
+            The Best Time To Learn Meta Ads<br />Was Yesterday.<br />
+            <span style={{ color: "#FF4D00" }}>The Second Best Time Is Today.</span>
+          </h2>
+          <p style={{ color: "#888", fontSize: "1rem", lineHeight: 1.8, maxWidth: "480px", margin: "0 auto 16px" }}>
+            Thousands of students will graduate this year. Some will still be searching for jobs. Others will already have a valuable digital skill.
+          </p>
+          <p style={{ color: "#fff", fontWeight: 600, fontSize: "1.05rem", marginBottom: "36px" }}>
+            Which one will you be?
+          </p>
+
+          <CTAButton onClick={handleCTA} style={{ margin: "0 auto 16px", fontSize: "1.15rem", padding: "20px 40px" }}>
+            🔥 Join Emmy Creative AdsLab — {COURSE_PRICE}
+          </CTAButton>
+
+          <div style={{ display: "flex", justifyContent: "center", gap: "24px", marginTop: "20px", flexWrap: "wrap" }}>
+            {["🔒 Secure Payment", "⚡ Instant Access", "💬 WhatsApp Support Included", "♾️ Lifetime Access"].map(t => (
+              <span key={t} style={{ color: "#666", fontSize: "0.85rem", fontFamily: "'Space Grotesk', sans-serif" }}>{t}</span>
+            ))}
+          </div>
+        </section>
+        </FadeIn>
+      </div>
+
+      {/* 17. FOOTER */}
+      <div style={{ borderTop: "1px solid rgba(255,255,255,0.06)", padding: "36px 24px 24px" }}>
+        <div style={{ maxWidth: "820px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "16px", alignItems: "center", textAlign: "center" }}>
+          <div style={{ display: "flex", gap: "24px", flexWrap: "wrap", justifyContent: "center" }}>
+            <a href={WHATSAPP_LINK} target="_blank" rel="noreferrer" style={{ color: "#FF6B35", fontSize: "0.85rem", fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, textDecoration: "none" }}>
+              💬 WhatsApp Support
+            </a>
+            <a href="#" style={{ color: "#888", fontSize: "0.85rem", textDecoration: "none" }}>Privacy Policy</a>
+            <a href="#" style={{ color: "#888", fontSize: "0.85rem", textDecoration: "none" }}>Terms & Conditions</a>
+          </div>
+          <p style={{ color: "#444", fontSize: "0.8rem" }}>
+            © 2026 Emmy Creative AdsLab. Built by Emmy Creative. 🇳🇬
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
